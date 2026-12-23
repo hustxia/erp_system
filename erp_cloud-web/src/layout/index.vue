@@ -40,6 +40,15 @@
           <el-icon><DataAnalysis /></el-icon>
           <span>核心闭环模型</span>
         </div>
+        <el-tooltip v-if="collapsed" content="人力资源模型" placement="right">
+          <div class="menu-home" :class="{ 'is-active': $route.path === '/core/hr' }" @click="go('/core/hr')">
+            <el-icon><User /></el-icon>
+          </div>
+        </el-tooltip>
+        <div v-else class="menu-home" :class="{ 'is-active': $route.path === '/core/hr' }" @click="go('/core/hr')">
+          <el-icon><User /></el-icon>
+          <span>人力资源模型</span>
+        </div>
 
         <div v-show="!collapsed" class="section-title section-title-second">一级菜单 · {{ currentSubsystem.name }}</div>
         <div v-for="(menu, idx) in visibleMenus" :key="menu.title" class="submenu-item"
@@ -248,6 +257,7 @@ export default {
         return [sub.name, menu.title, page ? page.title : menu.pages[0].title]
       }
       if (path === '/core/model') return ['核心业务闭环模型']
+      if (path === '/core/hr') return ['人力资源模型（重新设计）']
       return path === '/home' ? ['工作台'] : ['工作台']
     }
   },

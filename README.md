@@ -42,9 +42,9 @@
 |---|---|
 | ![二级菜单滑入](docs/images/05-二级菜单滑入.png) | ![二级菜单联动](docs/images/06-二级菜单联动.png) |
 
-| 核心业务闭环模型（7/7 对账通过） | 采购 P2P 闭环 |
+| 核心业务闭环模型（8/8 对账通过） | 人力资源模型（重复率 80%→13.86%） |
 |---|---|
-| ![核心闭环模型](docs/images/01-核心闭环模型-对账.png) | ![采购P2P闭环](docs/images/02-采购P2P闭环.png) |
+| ![核心闭环模型](docs/images/01-核心闭环模型-对账.png) | ![人力资源模型](docs/images/01-人力资源模型-对账与重复率.png) |
 
 ---
 
@@ -139,7 +139,7 @@ npm run dev
 
 - 前端地址：<http://127.0.0.1:9040>
 - `/dev-api` 已代理至 `http://127.0.0.1:8140`
-- 前端生产构建：`npm run build`
+- 前端生产构建：`NODE_OPTIONS=--max-old-space-size=6144 npm run build`（985 页面全量打包，建议 ≥6GB 堆上限）
 
 ---
 
@@ -149,10 +149,10 @@ npm run dev
 erp_system/
 ├── erp_cloud-server/          # Spring Boot 3 后端
 │   ├── db/                    # 建表、菜单、字典、流程、用户与演示数据 SQL
-│   │   └── migration/         # V1_0 核心闭环模型 DDL、V1_1 可对账演示数据
+│   │   └── migration/         # V1_0/V1_1 核心闭环模型与数据、V1_2/V1_3 HR 重新设计与数据
 │   └── src/main/java/com/erp_cloud/
 │       ├── common/            # 认证、统一返回、异常、分页、审计等基础能力
-│       ├── core/              # 57 个规范核心实体 + CoreModelService / Controller
+│       ├── core/              # 76 个规范核心实体 + CoreModelService / HrModelService / Controller
 │       ├── entity/            # 985 个原型实体
 │       ├── mapper/            # MyBatis-Plus Mapper（含 mapper/core 核心模型）
 │       ├── service/           # 业务服务
@@ -170,7 +170,7 @@ erp_system/
 
 ## 核心业务闭环模型（按审查报告重建）
 
-依据《ERP 表结构业务合规性审查报告》第 10 章，在不破坏原有 1010 张演示表与 985 个页面的前提下，新增 **57 张规范核心表、974 个字段**，形成可核对的真实业务闭环：
+依据《ERP 表结构业务合规性审查报告》第 10 章与 V1_2 人力资源重新设计，在不破坏原有 1010 张演示表与 985 个页面的前提下，建成 **76 张规范核心表**（V1_0 54 张业务表 + V1_2 22 张 HR 规范表），形成可核对的真实业务闭环：
 
 | 闭环 | 覆盖表与规则 |
 |---|---|
@@ -180,15 +180,19 @@ erp_system/
 | 库存与仓储 | `inv_transaction` 不可变事务（方向/批次/来源/幂等键）+ `inv_stock` 余额快照 + 预占/盘点 |
 | 生产制造 | `bom` / `bom_item` / `work_order` / `work_report` / `material_issue`，BOM 版本、损耗率与领退料 |
 | 财务总账 | `gl_voucher` / `gl_voucher_item` / `gl_voucher_item_aux` / `gl_account_balance`，借贷平衡与借贷互斥 CHECK、过账状态机 |
-| 人力与薪资 | `employee` / `payroll_batch` / `payroll_item`，实发 = 应发 − 扣款 |
+| 人力与薪资（V1_2 重新设计） | `hr_person`/`hr_employee` 身份与雇佣分离，`hr_dict` + `hr_salary_item` 配置化，`hr_employment_event`/`hr_time_request` 事件流水，`hr_payroll_entry` 项目化明细 → `hr_payroll_summary` → `hr_payroll_batch` → `hr_cost_allocation` + `gl_voucher` |
 
-数据库级规则：**16 个物理外键、78 个 CHECK 约束、74 个索引/唯一约束**，统一雪花 ID、审计字段与 `decimal(18,4)/(18,6)/(18,8)/(5,2)` 金额数量精度。
+数据库级规则：**56 个物理外键、125 个 CHECK 约束**，统一雪花 ID、审计字段与 `decimal(18,4)/(18,6)/(18,8)/(5,2)` 金额数量精度。
 
 对应输出：
 
-- 迁移脚本：`erp_cloud-server/db/migration/V1_0__core_business_model.sql`（建表）、`V1_1__core_model_seed.sql`（可对账闭环数据）
-- 后端代码：`com.erp_cloud.core.entity`（57 个实体）、`com.erp_cloud.mapper.core`（57 个 Mapper）、`CoreModelService` / `CoreModelController`（`/core/overview`、`/core/domain/{domain}`、`/core/reconcile`）
-- 前端页面：`src/views/core/index.vue`（左侧「核心闭环模型」入口，七域关联查询 + 7 项对账 + 57 表清单）
+- 迁移脚本：`V1_0__core_business_model.sql`（建表）、`V1_1__core_model_seed.sql`（可对账闭环数据）、`V1_2__hr_model_redesign.sql`（HR 重新设计，取代旧 `employee/payroll_batch/payroll_item`）、`V1_3__hr_model_seed.sql`（115 行可对账 HR 数据）
+- 后端代码：`com.erp_cloud.core.entity`（76 个实体）、`com.erp_cloud.mapper.core`（76 个 Mapper）、`CoreModelService` / `CoreModelController`、`HrModelService` / `HrModelController`（`/core/hr/overview|domain|reconcile`）
+- 前端页面：`src/views/core/index.vue`（左侧「核心闭环模型」入口，七域关联查询 + 8 项对账）、`src/views/core/hr.vue`（左侧「人力资源模型」入口，重复率对比 + 5 项 HR 对账 + 22 表清单）
+
+### 人力资源模型降重（V1_2）
+
+原 50 张 `erp_hr_*` 演示表每张 24 列且仅 4 种字段模板，40 张表完全同构，模板列占比 **80.0%**（960/1200）。重新设计后复用 `org / gl_account / gl_period / gl_voucher / currency` 核心主数据，以自然人/雇佣分离、字典与薪资项目配置化、事件流水、项目化薪资明细替代模板复制：**22 张 HR 规范表 / 320 列 / 41 外键 / 49 CHECK**，业务字段重复率降至 **13.86%**（仅必要关联外键），新增薪资项目、假期类型、异动类型零 DDL。设计细节见 [人力资源模型重新设计说明书](docs/人力资源模型重新设计.md)。
 
 ## 已完成验证
 
@@ -197,14 +201,15 @@ erp_system/
 - 工作台 8 项实时 KPI、23 个业务域菜单与外键中文名称联动验证通过。
 - 7 大子系统 × 每系统 10 个一级菜单、二级菜单右侧滑入（translateX 320→0）与内容/面包屑联动验证通过（console 错误 0）。
 - 8 个核心页面（公司、物料、供应商、采购订单、销售订单、即时库存、生产工单、会计凭证）端到端抽查：每页 10 行数据，业务异常、页面报错与控制台错误均为 0。
-- 核心闭环模型：57 张表 / 16 外键 / 78 CHECK 落地，P2P/O2C 金额链、凭证借贷平衡、库存事务与余额一致、主从完整性与幂等防重、薪资净额勾稽 **7/7 对账通过**；七域关联页面与中文列头联动验证通过（console 错误 0）。
+- 核心闭环模型：76 张表 / 56 外键 / 125 CHECK 落地，P2P/O2C 金额链、凭证借贷平衡、库存事务与余额一致、主从完整性与幂等防重、HR 项目明细→汇总→批次与成本分摊 **8/8 对账通过**；七域关联页面与中文列头联动验证通过（console 错误 0）。
+- 人力资源模型：`/core/hr` 页面重复率对比 80.00% → 13.86%，HR 专项 **5/5 对账通过**，22 张表清单与 6 个业务分块、中文列头联动正常（console 错误 0）。
 
 ## 当前状态与演进方向
 
 为了让使用者准确判断项目边界，这里明确说明当前版本的工程状态：
 
 - **优势**：业务域覆盖广、代码结构统一、前后端可运行；核心 P2P/O2C/库存/生产/总账/薪资已按审查报告重建为带物理外键与数据库级规则的可对账闭环模型。
-- **已知限制**：原有 1010 张演示表仍保留通用字段模板，仅用于功能目录与原型演示；新核心模型尚未接入业务单据的写入事务与权限矩阵，生产上线前需补充单据状态机服务、并发控制、自动化测试与设备/质量/资产/成本等扩展域字典。
+- **已知限制**：原有 1010 张演示表（含 50 张 `erp_hr_*`）仍保留通用字段模板，仅用于功能目录与原型演示；新核心模型与 HR 模型尚未接入业务单据的写入事务与权限矩阵，生产上线前需补充单据状态机服务、并发控制、自动化测试与设备/质量/资产/成本等扩展域字典。
 - **演进原则**：以新核心闭环模型为业务真源，逐步将原演示页面迁移到规范表，以真实业务单据流和不可变事务为准，而不是继续在旧表上堆积通用字段。
 
 ---

@@ -4,10 +4,11 @@
       <div class="banner-left">
         <div class="banner-tag"><el-icon><DataAnalysis /></el-icon> 生产级数据模型 · 审查报告第 10 章落地</div>
         <h2>核心业务闭环模型</h2>
-        <p>依据《ERP表结构业务合规性审查报告》重建 57 张规范表：统一雪花 ID、审计字段、DECIMAL 精度、唯一约束、物理外键、CHECK 规则与不可变库存事务。</p>
+        <p>依据《ERP表结构业务合规性审查报告》与 V1_2 人力资源重新设计重建规范表：统一雪花 ID、审计字段、DECIMAL 精度、唯一约束、物理外键、CHECK 规则与不可变库存事务。</p>
       </div>
       <div class="banner-right">
-        <span class="banner-chip"><el-icon><Files /></el-icon> {{ overview.tableCount || 57 }} 张规范表</span>
+        <el-button size="small" type="primary" plain @click="$router.push('/core/hr')">人力资源模型 · 低重复率</el-button>
+        <span class="banner-chip"><el-icon><Files /></el-icon> {{ overview.tableCount || 76 }} 张规范表</span>
         <span class="banner-chip"><el-icon><CircleCheck /></el-icon> {{ reconcile.passed || 0 }}/{{ reconcile.total || 0 }} 项对账通过</span>
       </div>
     </div>
@@ -74,7 +75,7 @@
 
     <div class="panel">
       <div class="panel-head">
-        <div class="panel-title"><el-icon><Document /></el-icon> 57 张核心表结构清单</div>
+        <div class="panel-title"><el-icon><Document /></el-icon> 规范核心表结构清单（{{ CORE_TABLES.length }} + HR {{ HR_TABLES.length }}）</div>
         <el-input v-model="tableKeyword" placeholder="搜索表名或中文说明" clearable size="small" style="width: 240px">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
@@ -93,7 +94,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import request from '@/utils/request'
-import { DOMAINS, CORE_TABLES, labelOf } from '@/config/core-model'
+import { DOMAINS, CORE_TABLES, HR_TABLES, labelOf } from '@/config/core-model'
 
 const loading = ref(false)
 const domainLoading = ref(false)
@@ -105,7 +106,7 @@ const tableKeyword = ref('')
 
 const domains = DOMAINS
 const stats = computed(() => [
-  { label: '规范核心表', value: overview.value.tableCount || 57, icon: 'Files', bg: '#e8f3ff', color: '#1d6fe0' },
+  { label: '规范核心表', value: overview.value.tableCount || (CORE_TABLES.length + HR_TABLES.length), icon: 'Files', bg: '#e8f3ff', color: '#1d6fe0' },
   { label: '演示数据行', value: overview.value.rowCount || 0, icon: 'DataLine', bg: '#e7f8f3', color: '#0f9e7a' },
   { label: '物理外键', value: overview.value.foreignKeyCount || 0, icon: 'Link', bg: '#fff3e6', color: '#e07a1d' },
   { label: 'CHECK 约束', value: overview.value.checkCount || 0, icon: 'Lock', bg: '#f0ecff', color: '#6d4de0' },

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 核心业务闭环模型服务（依据《ERP表结构业务合规性审查报告》第10章重建的 57 张规范表）。
+ * 核心业务闭环模型服务（依据《ERP表结构业务合规性审查报告》第10章与 V1_2 人力资源重新设计模型重建的规范表）。
  * <p>提供模型概览、七域关联查询与数据库级对账校验，供前端「核心业务闭环」页面使用。</p>
  */
 @Service
@@ -211,18 +211,31 @@ public class CoreModelService {
                 ));
             }
             case "hr" -> {
-                out.put("title", "人力与薪资");
-                out.put("description", "员工档案、薪资批次与薪资明细，实发 = 应发 − 扣款");
+                out.put("title", "人力与薪资（V1_2 低重复率模型）");
+                out.put("description", "自然人/雇佣分离，字典 + 薪资项目配置化，项目明细 → 员工汇总 → 批次 → 总账凭证全链路勾稽");
                 out.put("blocks", List.of(
-                        block("薪资批次与员工明细", """
-                                SELECT b.payroll_no, b.period_year, b.period_month, b.total_gross,
-                                       b.total_deduction, b.total_net, b.employee_count,
-                                       e.employee_no, e.employee_name, i.gross_pay, i.total_deduction AS emp_deduction,
-                                       i.net_pay, i.payment_status
-                                FROM payroll_item i
-                                JOIN payroll_batch b ON b.id = i.payroll_id
-                                JOIN employee e ON e.id = i.employee_id
-                                ORDER BY b.payroll_no, e.employee_no
+                        block("员工主数据与当前薪资标准", """
+                                SELECT e.employee_no, p.person_name, o.org_name, ps.position_name,
+                                       g.grade_name, e.hire_date, e.employment_status, s.base_amount
+                                FROM hr_employee e
+                                JOIN hr_person p ON p.id = e.person_id
+                                JOIN org o ON o.id = e.org_id
+                                JOIN hr_position ps ON ps.id = e.position_id
+                                JOIN hr_job_grade g ON g.id = ps.grade_id
+                                LEFT JOIN hr_salary_standard s ON s.employee_id = e.id AND s.approve_status = 2
+                                ORDER BY e.employee_no
+                                """),
+                        block("项目化薪资明细 → 员工汇总 → 批次", """
+                                SELECT b.payroll_no, b.period_year, b.period_month, e.employee_no,
+                                       p.person_name, si.item_name, si.item_category, en.amount AS item_amount,
+                                       s.gross_amount, s.deduction_amount, s.net_amount
+                                FROM hr_payroll_entry en
+                                JOIN hr_payroll_batch b ON b.id = en.payroll_id
+                                JOIN hr_payroll_summary s ON s.payroll_id = b.id AND s.employee_id = en.employee_id
+                                JOIN hr_employee e ON e.id = en.employee_id
+                                JOIN hr_person p ON p.id = e.person_id
+                                JOIN hr_salary_item si ON si.id = en.salary_item_id
+                                ORDER BY b.payroll_no, e.employee_no, si.item_category, si.item_code
                                 """)
                 ));
             }
@@ -266,9 +279,21 @@ public class CoreModelService {
                    AND (SELECT COUNT(*) FROM gl_voucher_item i LEFT JOIN gl_voucher v ON v.id=i.voucher_id WHERE v.id IS NULL) = 0
                    AND (SELECT COUNT(*) FROM (SELECT idempotency_key FROM inv_transaction GROUP BY idempotency_key HAVING COUNT(*)>1) x) = 0
                 """, "无孤儿明细，库存事务幂等键无重复");
-        addCheck(checks, "薪资净额勾稽", """
-                SELECT COUNT(*) = 0 FROM payroll_item WHERE net_pay <> gross_pay - total_deduction
-                """, "实发工资 = 应发 − 扣款");
+        addCheck(checks, "HR 项目明细 → 员工汇总 → 批次三方勾稽", """
+                SELECT COUNT(*) = 0 FROM hr_payroll_summary s
+                 JOIN hr_payroll_batch b ON b.id = s.payroll_id
+                 WHERE s.net_amount <> s.gross_amount - s.deduction_amount
+                    OR b.total_net <> (SELECT COALESCE(SUM(x.net_amount),0) FROM hr_payroll_summary x WHERE x.payroll_id=b.id)
+                """, "项目化薪资：实发 = 应发 − 扣款，批次合计与员工汇总一致");
+        addCheck(checks, "HR 成本分摊与工资凭证平衡", """
+                SELECT COUNT(*) = 0 FROM hr_payroll_batch b
+                 JOIN gl_voucher v ON v.id = b.voucher_id
+                 WHERE v.total_debit <> v.total_credit
+                    OR b.total_gross + COALESCE((SELECT SUM(e.amount) FROM hr_payroll_entry e
+                        JOIN hr_salary_item si ON si.id=e.salary_item_id
+                        WHERE e.payroll_id=b.id AND si.item_category=4), 0)
+                       <> COALESCE((SELECT SUM(ca.amount) FROM hr_cost_allocation ca WHERE ca.payroll_id=b.id), 0)
+                """, "H2R→R2R：工资凭证借贷平衡且部门成本分摊合计一致");
 
         long passed = checks.stream().filter(m -> Boolean.TRUE.equals(m.get("passed"))).count();
         Map<String, Object> out = new LinkedHashMap<>();

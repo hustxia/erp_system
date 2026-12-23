@@ -1,6 +1,5 @@
 package com.erp_cloud.core.entity;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.IdType;
@@ -9,12 +8,13 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 /**
- * 员工（10.8.1 核心闭环模型）
- * 字段严格对应 db/migration/V1_0__core_business_model.sql，统一雪花 ID 与乐观锁。
+ * 员工雇佣关系（V1_2 人力资源重新设计模型 · A-身份与组织）
+ * 不存姓名/部门名/岗位名/基本工资/银行卡：分别由 person、org、position、salary_standard、bank_account 单一真源提供
+ * 字段严格对应 db/migration/V1_2__hr_model_redesign.sql。
  */
 @Data
-@TableName("employee")
-public class Employee {
+@TableName("hr_employee")
+public class HrEmployee {
     /** 统一雪花 ID，应用生成 */
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -37,34 +37,28 @@ public class Employee {
     /** 乐观锁版本 */
     private Long rowVersion;
 
+    /** 自然人 */
+    private Long personId;
+
+    /** 当前组织部门（复用 org） */
+    private Long orgId;
+
+    /** 当前岗位 */
+    private Long positionId;
+
     /** 工号 */
     private String employeeNo;
-
-    /** 姓名 */
-    private String employeeName;
-
-    /** 部门 */
-    private Long deptId;
-
-    /** 岗位 */
-    private Long positionId;
 
     /** 入职日期 */
     private LocalDate hireDate;
 
-    /** 试用/在职/停薪留职/离职 */
+    /** 雇佣状态 1试用/2在职/3停薪留职/4离职 */
     private Integer employmentStatus;
 
-    /** 基本工资 */
-    private BigDecimal baseSalary;
+    /** 试用期结束日期 */
+    private LocalDate probationEndDate;
 
-    /** 工资卡银行账户 */
-    private Long bankAccountId;
-
-    /** 证件号摘要，敏感信息加密存储 */
-    private String idNumberHash;
-
-    /** 主数据状态 */
+    /** 主数据状态 1有效/0停用 */
     private Integer status;
 
 }

@@ -43,6 +43,12 @@ const routes = [
         name: 'CoreModel',
         component: () => import('@/views/core/index.vue'),
         meta: { title: '核心业务闭环模型' }
+      },
+      {
+        path: 'core/hr',
+        name: 'CoreHrModel',
+        component: () => import('@/views/core/hr.vue'),
+        meta: { title: '人力资源模型' }
       }
     ]
   },

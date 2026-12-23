@@ -8,12 +8,13 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 /**
- * 薪资批次（10.8.2 核心闭环模型）
- * 字段严格对应 db/migration/V1_0__core_business_model.sql，统一雪花 ID 与乐观锁。
+ * 薪资批次（V1_2 人力资源重新设计模型 · E-薪资核算）
+ * 期间、凭证复用总账主数据；批次合计与项目明细、员工汇总三方勾稽
+ * 字段严格对应 db/migration/V1_2__hr_model_redesign.sql。
  */
 @Data
-@TableName("payroll_batch")
-public class PayrollBatch {
+@TableName("hr_payroll_batch")
+public class HrPayrollBatch {
     /** 统一雪花 ID，应用生成 */
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -45,6 +46,18 @@ public class PayrollBatch {
     /** 薪资月份 1～12 */
     private Integer periodMonth;
 
+    /** 关联会计期间（复用 gl_period） */
+    private Long periodId;
+
+    /** 计算状态 0未计算/1计算中/2已计算/3失败 */
+    private Integer calcStatus;
+
+    /** 发放状态 0未发放/1部分发放/2已发放 */
+    private Integer payStatus;
+
+    /** 计薪人数 */
+    private Integer employeeCount;
+
     /** 应发合计 */
     private BigDecimal totalGross;
 
@@ -54,16 +67,7 @@ public class PayrollBatch {
     /** 实发合计 */
     private BigDecimal totalNet;
 
-    /** 计薪人数 */
-    private Integer employeeCount;
-
-    /** 未计算/计算中/已计算/计算失败 */
-    private Integer calculateStatus;
-
-    /** 未发放/部分发放/已发放 */
-    private Integer paymentStatus;
-
-    /** 工资凭证 */
+    /** 工资凭证（复用 gl_voucher） */
     private Long voucherId;
 
     /** 发放时间 */
