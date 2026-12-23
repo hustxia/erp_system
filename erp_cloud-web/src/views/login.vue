@@ -10,28 +10,28 @@
           <img src="/logo.svg" alt="智企云 ERP" class="hero-logo" />
           <div>
             <div class="hero-name">智企云 ERP</div>
-            <div class="hero-en">CLOUDCHAIN SRM</div>
+            <div class="hero-en">INTELLIGENT CLOUD ERP</div>
           </div>
         </div>
 
         <div class="hero-copy">
-          <div class="hero-badge">供应商协同采购管理平台</div>
-          <h1>让每一笔采购<br />都<span>透明 · 协同 · 可追溯</span></h1>
-          <p class="hero-desc">贯通供应商准入、寻源比价、订单协同、到货质检、合同结算与合规风控，构建端到端供应链协同闭环。</p>
+          <div class="hero-badge">企业级资源计划管理平台</div>
+          <h1>让每一笔业务<br />都<span>贯通 · 可控 · 可追溯</span></h1>
+          <p class="hero-desc">贯通组织主数据、采购、销售、库存、生产制造、财务总账与人力协同，以统一数据底座支撑业财一体化经营决策。</p>
         </div>
 
         <div class="hero-features">
           <div class="feature">
-            <div class="feature-icon"><el-icon><Connection /></el-icon></div>
-            <div><strong>全链路协同</strong><span>14 个业务域 · 185 项能力</span></div>
+            <div class="feature-icon"><el-icon><Grid /></el-icon></div>
+            <div><strong>全域业务覆盖</strong><span>23 个业务域 · 985 个功能页面 · 1000 张表</span></div>
+          </div>
+          <div class="feature">
+            <div class="feature-icon"><el-icon><Share /></el-icon></div>
+            <div><strong>业财一体协同</strong><span>采购到付款 · 销售到收款 · 计划到生产</span></div>
           </div>
           <div class="feature">
             <div class="feature-icon"><el-icon><CircleCheck /></el-icon></div>
-            <div><strong>风险合规可控</strong><span>准入审核 · 绩效评估 · 预警留痕</span></div>
-          </div>
-          <div class="feature">
-            <div class="feature-icon"><el-icon><DataAnalysis /></el-icon></div>
-            <div><strong>数据驱动决策</strong><span>采购分析 · 价格趋势 · 降本洞察</span></div>
+            <div><strong>安全合规可控</strong><span>验证码登录 · 会话保护 · 权限与操作留痕</span></div>
           </div>
         </div>
 
@@ -46,13 +46,13 @@
           <img src="/logo.svg" alt="智企云 ERP" class="panel-logo" />
           <div>
             <div class="panel-title">智企云 ERP</div>
-            <div class="panel-sub">供应商协同采购系统</div>
+            <div class="panel-sub">企业资源计划系统</div>
           </div>
         </div>
 
         <div class="panel-welcome">
-          <h2>欢迎登录</h2>
-          <p>请使用您的账号进入工作台</p>
+          <h2>欢迎登录智企云 ERP</h2>
+          <p>请输入账号、密码及验证码进入工作台</p>
         </div>
 
         <el-alert
@@ -71,7 +71,9 @@
               size="large"
               placeholder="请输入用户名"
               clearable
+              autocomplete="username"
               @input="errMsg = ''"
+              @keyup.enter="doLogin"
             >
               <template #prefix><el-icon><User /></el-icon></template>
             </el-input>
@@ -84,7 +86,9 @@
               size="large"
               placeholder="请输入密码"
               show-password
+              autocomplete="current-password"
               @input="errMsg = ''"
+              @keyup.enter="doLogin"
             >
               <template #prefix><el-icon><Lock /></el-icon></template>
             </el-input>
@@ -123,7 +127,7 @@
             native-type="submit"
           >
             <el-icon v-if="!loading"><ArrowRight /></el-icon>
-            <span>登 录</span>
+            <span>{{ loading ? '登录中...' : '登 录' }}</span>
           </el-button>
         </el-form>
 
@@ -133,11 +137,11 @@
           <span class="demo-line"></span>
         </div>
         <el-button class="demo-btn" size="large" :loading="demoLoading" @click="doDemoLogin">
-          一键演示登录
+          一键进入演示工作台
         </el-button>
 
         <div class="panel-foot">
-          默认账号 <code>admin</code> / <code>admin123</code> · 验证码为图中算式结果
+          演示账号 <code>admin</code> / <code>admin123</code> · 验证码为图中算式结果
         </div>
       </div>
       <div class="panel-copyright">智企云 ERP CloudERP · 安全会话保护</div>
@@ -339,5 +343,11 @@ export default {
 @media (max-width: 980px) {
   .login-hero { display: none; }
   .login-panel { flex: 1; min-width: 0; }
+}
+@media (max-width: 520px) {
+  .login-panel { padding: 24px 18px; }
+  .panel-welcome { margin: 22px 0 18px; }
+  .panel-welcome h2 { font-size: 21px; }
+  .captcha-box { width: 108px; flex-basis: 108px; }
 }
 </style>
