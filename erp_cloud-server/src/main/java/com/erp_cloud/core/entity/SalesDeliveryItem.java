@@ -1,0 +1,66 @@
+package com.erp_cloud.core.entity;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+
+/**
+ * 发货明细（10.4.4 核心闭环模型）
+ * 字段严格对应 db/migration/V1_0__core_business_model.sql，统一雪花 ID 与乐观锁。
+ */
+@Data
+@TableName("sales_delivery_item")
+public class SalesDeliveryItem {
+    /** 统一雪花 ID，应用生成 */
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    private Long id;
+
+    /** 所属公司 */
+    private Long companyId;
+
+    /** 创建时间 */
+    private LocalDateTime createdAt;
+
+    /** 更新时间 */
+    private LocalDateTime updatedAt;
+
+    /** 创建人用户 ID */
+    private Long createdBy;
+
+    /** 最后更新人 */
+    private Long updatedBy;
+
+    /** 乐观锁版本 */
+    private Long rowVersion;
+
+    /** 发货单 */
+    private Long deliveryId;
+
+    /** 行号 */
+    private Integer lineNo;
+
+    /** 销售订单行 */
+    private Long orderItemId;
+
+    /** 物料 */
+    private Long materialId;
+
+    /** 发货库位 */
+    private Long locationId;
+
+    /** 实发数量 */
+    private BigDecimal qty;
+
+    /** 单位 */
+    private Long uomId;
+
+    /** 批次 */
+    private String batchNo;
+
+    /** 序列号，序列号管理物料逐行记录 */
+    private String serialNo;
+
+}

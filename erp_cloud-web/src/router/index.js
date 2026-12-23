@@ -37,6 +37,12 @@ const routes = [
         name: 'Home',
         component: () => import('@/views/index.vue'),
         meta: { title: '工作台' }
+      },
+      {
+        path: 'core/model',
+        name: 'CoreModel',
+        component: () => import('@/views/core/index.vue'),
+        meta: { title: '核心业务闭环模型' }
       }
     ]
   },
