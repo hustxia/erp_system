@@ -10,9 +10,31 @@
         </div>
       </div>
       <div class="banner-right">
+        <span class="banner-chip"><el-icon><Menu /></el-icon> 7 大子系统</span>
         <span class="banner-chip"><el-icon><Connection /></el-icon> 23 个业务域</span>
-        <span class="banner-chip"><el-icon><DataLine /></el-icon> 1000 项功能</span>
         <span class="banner-chip"><el-icon><User /></el-icon> {{ userName }}</span>
+      </div>
+    </div>
+
+    <!-- 7 大子系统入口 -->
+    <div class="section-head">
+      <span class="section-bar"></span>
+      <h3>7 大子系统</h3>
+      <span class="section-hint">点击进入系统 · 顶部切换、左侧菜单与右侧内容自动联动</span>
+    </div>
+    <div class="subsystem-grid">
+      <div
+        v-for="sub in subsystems"
+        :key="sub.id"
+        class="subsystem-card"
+        :style="{ '--sub-accent': sub.color }"
+        :title="sub.desc"
+        @click="enterSubsystem(sub)"
+      >
+        <div class="subsystem-icon"><el-icon><component :is="sub.icon" /></el-icon></div>
+        <div class="subsystem-name">{{ sub.name }}</div>
+        <div class="subsystem-meta">{{ sub.menus.length }} 个一级菜单 · {{ sub.pageCount }} 页</div>
+        <div class="subsystem-en">{{ sub.en }}</div>
       </div>
     </div>
 
@@ -61,7 +83,7 @@
         <div class="domain-icon"><el-icon><component :is="d.icon" /></el-icon></div>
         <div class="domain-info">
           <div class="domain-title">{{ d.title }}</div>
-          <div class="domain-count">{{ d.count }} 个功能页面</div>
+          <div class="domain-count">{{ d.subName }} · {{ d.count }} 个功能页面</div>
         </div>
         <el-icon class="domain-arrow"><ArrowRight /></el-icon>
       </div>
@@ -72,6 +94,7 @@
 <script>
 import request, { toPageData } from '@/utils/request'
 import genRoutes from '@/router/gen-routes'
+import { SUBSYSTEMS, getDefaultPage } from '@/config/subsystems'
 
 const ICONS = ['OfficeBuilding', 'House', 'Location', 'User', 'Connection', 'DataAnalysis',
   'Flag', 'Document', 'ChatDotRound', 'Wallet', 'Tree', 'Setting']
@@ -119,11 +142,18 @@ export default {
     }
   },
   computed: {
+    subsystems() {
+      return SUBSYSTEMS.map(sub => ({
+        ...sub,
+        pageCount: sub.menus.reduce((sum, m) => sum + m.pages.length, 0)
+      }))
+    },
     domains() {
       return GROUPS.map((g, i) => {
         const first = (g.children || []).find(c => typeof c.component === 'function')
         return {
           title: (g.meta && g.meta.title) || g.name,
+          subName: '23 个业务域',
           count: (g.children || []).filter(c => typeof c.component === 'function').length,
           icon: ICONS[i % ICONS.length],
           path: first ? BASE_PATH + '/' + g.path + '/' + first.path : '/home'
@@ -135,6 +165,10 @@ export default {
     this.loadKpis()
   },
   methods: {
+    enterSubsystem(sub) {
+      localStorage.setItem('cc_active_subsystem', sub.id)
+      this.go(getDefaultPage(sub))
+    },
     async loadKpis() {
       await Promise.all(this.kpis.map(async k => {
         try {
@@ -178,6 +212,26 @@ export default {
 .section-head h3 { margin: 0; font-size: 16px; font-weight: 650; color: #17324f; }
 .section-hint { font-size: 12px; color: #8b9cb2; margin-left: 4px; }
 
+.subsystem-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.subsystem-card {
+  position: relative; padding: 14px 10px 12px; border-radius: 10px; cursor: pointer;
+  background: #fff; border: 1px solid #e4e8f2; text-align: center;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.subsystem-card::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  border-radius: 10px 10px 0 0; background: var(--sub-accent);
+}
+.subsystem-card:hover { transform: translateY(-3px); border-color: var(--sub-accent); box-shadow: 0 8px 20px rgba(15, 62, 112, .1); }
+.subsystem-icon {
+  width: 38px; height: 38px; margin: 0 auto 9px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; font-size: 19px;
+  color: var(--sub-accent); background: color-mix(in srgb, var(--sub-accent) 11%, white);
+}
+.subsystem-name { font-size: 13px; font-weight: 650; color: #17324f; white-space: nowrap; }
+.subsystem-meta { font-size: 11px; color: #7c8fa8; margin-top: 4px; }
+.subsystem-en { font-size: 9px; letter-spacing: .6px; color: #a9b7c9; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .kpi-card {
   background: #fff; border: 1px solid #e4e8f2; border-radius: 10px; padding: 16px 18px;
@@ -219,7 +273,11 @@ export default {
 .domain-arrow { font-size: 12px; color: #a8bacd; }
 
 @media (max-width: 1280px) {
+  .subsystem-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kpi-grid, .domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flow-card { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .subsystem-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
