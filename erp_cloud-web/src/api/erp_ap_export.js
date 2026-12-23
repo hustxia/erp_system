@@ -1,0 +1,51 @@
+import request, { toPageData } from '@/utils/request'
+
+// 应付导出接口：erp_ap_export（经网关 /api/demo）
+// <gen:begin key="api-fns">
+function toPageQuery(params) {
+  const { page, size, ...query } = params || {}
+  return { pageNum: page || 1, pageSize: size || 10, ...query }
+}
+export function getErpApExportList(params) {
+  return request({
+    url: '/api/demo/erp_ap_export/page',
+    method: 'post',
+    data: toPageQuery(params)
+  }).then(toPageData)
+}
+export function exportErpApExport(params) {
+  return request({
+    url: '/api/demo/erp_ap_export/export',
+    method: 'post',
+    data: params || {},
+    responseType: 'blob'
+  })
+}
+export function getErpApExportDetail(id) {
+  return request({
+    url: `/api/demo/erp_ap_export/${id}`,
+    method: 'get'
+  })
+}
+export function createErpApExport(data) {
+  return request({
+    url: '/api/demo/erp_ap_export',
+    method: 'post',
+    data
+  })
+}
+export function updateErpApExport(id, data) {
+  return request({
+    url: '/api/demo/erp_ap_export',
+    method: 'put',
+    data: { ...data, id }
+  })
+}
+export function deleteErpApExport(id) {
+  return request({
+    url: `/api/demo/erp_ap_export/${id}`,
+    method: 'delete'
+  })
+}
+// <gen:end key="api-fns">
+// ===== 以下为手写区：自定义请求写在这里，重新生成不会被覆盖 =====
